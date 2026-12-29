@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AÉRO — Modern Flight Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient Background Canvas -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+    <div class="stars" id="starsContainer"></div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" id="brandLogo" aria-label="AÉRO Home">
+        <span class="brand-mark">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 18.5L24 7.5L19.2 22.5L13.5 16.5L4 18.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M24 7.5L13.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">AÉRO</span>
+        <span class="brand-tag">AIRWAYS</span>
+      </a>
+
+      <!-- Stepper Progress (shown after search or subtly in nav) -->
+      <nav class="stepper" id="stepper" aria-label="Booking progress">
+        <button class="step-item active" data-step="1" type="button">
+          <span class="step-num">1</span>
+          <span class="step-label">Search</span>
+        </button>
+        <span class="step-line"></span>
+        <button class="step-item" data-step="2" type="button" disabled>
+          <span class="step-num">2</span>
+          <span class="step-label">Flights</span>
+        </button>
+        <span class="step-line"></span>
+        <button class="step-item" data-step="3" type="button" disabled>
+          <span class="step-num">3</span>
+          <span class="step-label">Passengers</span>
+        </button>
+        <span class="step-line"></span>
+        <button class="step-item" data-step="4" type="button" disabled>
+          <span class="step-num">4</span>
+          <span class="step-label">Boarding Pass</span>
+        </button>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="nav-bookings-btn" id="openBookingsBtn" title="View saved bookings from Firestore">
+          <span class="db-dot" id="dbStatusDot"></span>
+          <span>My Bookings</span>
+        </button>
+        <div class="currency-toggle" role="group" aria-label="Currency selector">
+          <button class="currency-btn active" data-currency="USD" type="button">USD</button>
+          <button class="currency-btn" data-currency="INR" type="button">INR</button>
+          <button class="currency-btn" data-currency="EUR" type="button">EUR</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content" id="top">
+    <!-- ==================== STEP 1: SEARCH ==================== -->
+    <section class="view-section active" id="view-search" aria-label="Search flights">
+      <div class="container hero-container">
+        <div class="hero-header">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            Elevated Global Aviation
+          </div>
+          <h1 class="hero-title">
+            Where will your next<br />
+            <span class="serif-italic">horizon</span> take you?
+          </h1>
+          <p class="hero-subtitle">
+            Curated flights, transparent cabin classes, and seamless booking crafted for modern travelers.
+          </p>
+
+          <!-- Decorative Flight Arc SVG -->
+          <div class="hero-arc" aria-hidden="true">
+            <svg viewBox="0 0 800 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path id="heroArcPath" d="M 40 85 Q 400 -25 760 85" stroke="url(#arcGrad)" stroke-width="1.2" stroke-dasharray="5 6"/>
+              <circle cx="40" cy="85" r="3.5" fill="#E5C158" />
+              <circle cx="760" cy="85" r="3.5" fill="#60A5FA" />
+              <g class="arc-plane">
+                <animateMotion dur="7s" repeatCount="indefinite" rotate="auto">
+                  <mpath href="#heroArcPath" />
+                </animateMotion>
+                <path d="M-8 -5 L10 0 L-8 5 L-4 0 Z" fill="#E5C158" />
+              </g>
+              <defs>
+                <linearGradient id="arcGrad" x1="40" y1="0" x2="760" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#E5C158" stop-opacity="0.7" />
+                  <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.35" />
+                  <stop offset="1" stop-color="#60A5FA" stop-opacity="0.7" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Glassmorphic Search Card -->
+        <div class="search-card glass-panel" id="searchCard">
+          <div class="search-top-row">
+            <div class="trip-toggle" role="radiogroup" aria-label="Trip type">
+              <span class="trip-slider" id="tripSlider"></span>
+              <button class="trip-btn active" data-trip="oneway" type="button">One Way</button>
+              <button class="trip-btn" data-trip="roundtrip" type="button">Round Trip</button>
+            </div>
+
+            <div class="cabin-quick-pills" role="radiogroup" aria-label="Preferred cabin class">
+              <button class="cabin-pill active" data-cabin="all" type="button">All Classes</button>
+              <button class="cabin-pill" data-cabin="economy" type="button">Economy</button>
+              <button class="cabin-pill" data-cabin="premium" type="button">Premium</button>
+              <button class="cabin-pill" data-cabin="business" type="button">Business</button>
+              <button class="cabin-pill" data-cabin="first" type="button">First</button>
+            </div>
+          </div>
+
+          <form id="searchForm" class="search-form" novalidate autocomplete="off">
+            <div class="route-inputs-group">
+              <!-- From -->
+              <div class="field-box airport-field" id="fromFieldBox">
+                <label class="field-label" for="fromInput">From</label>
+                <div class="field-input-wrap">
+                  <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M2 16l20-6-20-6 4 6-4 6z" opacity="0.3" fill="currentColor"/>
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+                  </svg>
+                  <input type="text" id="fromInput" class="field-input" placeholder="City or airport" required />
+                  <span class="airport-code-badge" id="fromCodeBadge">DEL</span>
+                </div>
+                <span class="field-sub" id="fromSub">Indira Gandhi Intl, India</span>
+                <div class="autocomplete-dropdown" id="fromDropdown" role="listbox"></div>
+              </div>
+
+              <!-- Swap Button -->
+              <button type="button" class="swap-btn" id="swapAirportsBtn" aria-label="Swap departure and destination">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 16V4m0 0L3 8m4-4l4 4"/>
+                  <path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>
+                </svg>
+              </button>
+
+              <!-- To -->
+              <div class="field-box airport-field" id="toFieldBox">
+                <label class="field-label" for="toInput">To</label>
+                <div class="field-input-wrap">
+                  <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                    <circle cx="12" cy="9" r="2.5"/>
+                  </svg>
+                  <input type="text" id="toInput" class="field-input" placeholder="City or airport" required />
+                  <span class="airport-code-badge" id="toCodeBadge">DXB</span>
+                </div>
+                <span class="field-sub" id="toSub">Dubai International, UAE</span>
+                <div class="autocomplete-dropdown" id="toDropdown" role="listbox"></div>
+              </div>
+            </div>
+
+            <div class="meta-inputs-group">
+              <!-- Departure Date -->
+              <div class="field-box date-field">
+                <label class="field-label" for="departDate">Departure</label>
+                <div class="field-input-wrap">
+                  <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="4" width="18" height="18" rx="3"/>
+                    <path d="M16 2v4M8 2v4M3 10h18"/>
+                  </svg>
+                  <input type="date" id="departDate" class="field-input date-input" required />
+                </div>
+                <span class="field-sub" id="departDaySub">Flexible dates</span>
+              </div>
+
+              <!-- Return Date -->
+              <div class="field-box date-field return-field hidden" id="returnFieldBox">
+                <label class="field-label" for="returnDate">Return</label>
+                <div class="field-input-wrap">
+                  <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="4" width="18" height="18" rx="3"/>
+                    <path d="M16 2v4M8 2v4M3 10h18"/>
+                  </svg>
+                  <input type="date" id="returnDate" class="field-input date-input" />
+                </div>
+                <span class="field-sub" id="returnDaySub">Select return</span>
+              </div>
+
+              <!-- Travelers -->
+              <div class="field-box pax-field" id="paxFieldBox">
+                <label class="field-label">Travelers</label>
+                <button type="button" class="pax-trigger" id="paxTrigger">
+                  <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                  </svg>
+                  <span id="paxSummaryText">1 Passenger</span>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </button>
+                <span class="field-sub" id="paxSub">1 Adult</span>
+
+                <div class="pax-popover" id="paxPopover">
+                  <div class="pax-row">
+                    <div>
+                      <div class="pax-type">Adults</div>
+                      <div class="pax-desc">Ages 12+</div>
+                    </div>
+                    <div class="pax-stepper">
+                      <button type="button" class="qty-btn" data-pax="adults" data-delta="-1" aria-label="Decrease adults">−</button>
+                      <span class="qty-val" id="adultsCount">1</span>
+                      <button type="button" class="qty-btn" data-pax="adults" data-delta="1" aria-label="Increase adults">+</button>
+                    </div>
+                  </div>
+                  <div class="pax-row">
+                    <div>
+                      <div class="pax-type">Children</div>
+                      <div class="pax-desc">Ages 2–11</div>
+                    </div>
+                    <div class="pax-stepper">
+                      <button type="button" class="qty-btn" data-pax="children" data-delta="-1" aria-label="Decrease children">−</button>
+                      <span class="qty-val" id="childrenCount">0</span>
+                      <button type="button" class="qty-btn" data-pax="children" data-delta="1" aria-label="Increase children">+</button>
+                    </div>
+                  </div>
+                  <button type="button" class="pax-done-btn" id="paxDoneBtn">Done</button>
+                </div>
+              </div>
+
+              <!-- Search Submit -->
+              <button type="submit" class="btn-primary search-submit-btn" id="searchSubmitBtn">
+                <span>Search Flights</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </form>
+
+          <!-- Popular Route Chips -->
+          <div class="popular-routes">
+            <span class="popular-label">Popular routes:</span>
+            <div class="route-chips" id="popularRoutes">
+              <button type="button" class="route-chip" data-from="DEL" data-to="DXB">DEL → DXB</button>
+              <button type="button" class="route-chip" data-from="BOM" data-to="LHR">BOM → LHR</button>
+              <button type="button" class="route-chip" data-from="BLR" data-to="SIN">BLR → SIN</button>
+              <button type="button" class="route-chip" data-from="JFK" data-to="CDG">JFK → CDG</button>
+              <button type="button" class="route-chip" data-from="DEL" data-to="HND">DEL → HND</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle Trust / Experience Highlights -->
+        <div class="hero-features">
+          <div class="feature-card">
+            <div class="feature-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Transparent Fares</h3>
+              <p>Clear class comparisons with zero hidden fees at checkout.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M2 16l20-5-3.5 9L13 15l-5 6-1.5-5L2 16z"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Four Curated Cabins</h3>
+              <p>Compare Economy, Premium, Business, and First Class suites side-by-side.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v6l4 2"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Instant Boarding Pass</h3>
+              <p>Receive a sleek digital boarding pass with PNR in seconds.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: FLIGHT RESULTS ==================== -->
+    <section class="view-section" id="view-flights" aria-label="Available flights">
+      <div class="container">
+        <!-- Route Summary Header -->
+        <div class="results-header glass-panel">
+          <div class="route-banner">
+            <div class="rb-endpoint">
+              <span class="rb-code" id="resFromCode">DEL</span>
+              <span class="rb-city" id="resFromCity">New Delhi</span>
+            </div>
+            <div class="rb-connector">
+              <span class="rb-dot"></span>
+              <span class="rb-line"></span>
+              <svg class="rb-plane" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+              </svg>
+              <span class="rb-line"></span>
+              <span class="rb-dot"></span>
+            </div>
+            <div class="rb-endpoint align-right">
+              <span class="rb-code" id="resToCode">DXB</span>
+              <span class="rb-city" id="resToCity">Dubai</span>
+            </div>
+          </div>
+
+          <div class="rb-meta">
+            <span class="meta-chip" id="resDateChip">Dec 30, 2026</span>
+            <span class="meta-chip" id="resPaxChip">1 Passenger</span>
+            <span class="meta-chip" id="resTripChip">One Way</span>
+            <button type="button" class="btn-ghost" id="modifySearchBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              Modify Search
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters & Sort Bar -->
+        <div class="controls-bar">
+          <div class="sort-pills" role="tablist" aria-label="Sort flights">
+            <button class="sort-pill active" data-sort="recommended" type="button">Recommended</button>
+            <button class="sort-pill" data-sort="cheapest" type="button">Cheapest</button>
+            <button class="sort-pill" data-sort="fastest" type="button">Fastest</button>
+            <button class="sort-pill" data-sort="earliest" type="button">Earliest</button>
+          </div>
+
+          <div class="filter-group">
+            <div class="stop-filter">
+              <button class="filter-chip active" data-stops="all" type="button">All Stops</button>
+              <button class="filter-chip" data-stops="0" type="button">Non-stop</button>
+              <button class="filter-chip" data-stops="1" type="button">1 Stop</button>
+            </div>
+            <span class="results-count" id="resultsCount">6 flights found</span>
+          </div>
+        </div>
+
+        <!-- Loading Skeleton -->
+        <div class="flights-loading hidden" id="flightsLoading">
+          <div class="loading-flight-anim">
+            <div class="radar-ring"></div>
+            <svg class="loading-plane" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+          </div>
+          <p class="loading-title">Finding the finest flights for your route…</p>
+          <p class="loading-sub" id="loadingRouteText">Comparing fares across 4 cabin classes</p>
+        </div>
+
+        <!-- Flights List Container -->
+        <div class="flights-list" id="flightsList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: PASSENGER DETAILS ==================== -->
+    <section class="view-section" id="view-passengers" aria-label="Passenger details">
+      <div class="container">
+        <div class="section-top-bar">
+          <button type="button" class="btn-ghost" id="backToFlightsBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            Back to Flights
+          </button>
+          <div>
+            <h2 class="section-title">Passenger Details</h2>
+            <p class="section-sub">Enter traveler information exactly as it appears on government ID or passport.</p>
+          </div>
+        </div>
+
+        <div class="checkout-grid">
+          <!-- Left: Passenger Forms & Add-ons -->
+          <form id="passengerForm" class="checkout-main" novalidate>
+            <div id="passengerFormsContainer"></div>
+
+            <!-- Contact Details Card -->
+            <div class="form-card glass-panel">
+              <div class="form-card-header">
+                <div class="form-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3>Contact & Delivery</h3>
+                  <p>Your e-ticket, boarding pass, and flight alerts will be sent here.</p>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="input-group">
+                  <label for="contactEmail">Email Address *</label>
+                  <input type="email" id="contactEmail" placeholder="name@example.com" required />
+                  <span class="error-msg"></span>
+                </div>
+                <div class="input-group">
+                  <label for="contactPhone">Mobile Number *</label>
+                  <div class="phone-input-wrap">
+                    <select id="countryCode" aria-label="Country code">
+                      <option value="+91">+91 IN</option>
+                      <option value="+1">+1 US</option>
+                      <option value="+44">+44 UK</option>
+                      <option value="+971">+971 AE</option>
+                      <option value="+65">+65 SG</option>
+                      <option value="+81">+81 JP</option>
+                      <option value="+33">+33 FR</option>
+                    </select>
+                    <input type="tel" id="contactPhone" placeholder="98765 43210" required />
+                  </div>
+                  <span class="error-msg"></span>
+                </div>
+              </div>
+
+              <div class="form-grid-2" style="margin-top: 16px;">
+                <div class="input-group">
+                  <label for="emergencyName">Emergency Contact Name (Optional)</label>
+                  <input type="text" id="emergencyName" placeholder="Full name" />
+                </div>
+                <div class="input-group">
+                  <label for="specialNotes">Special Assistance / Notes (Optional)</label>
+                  <input type="text" id="specialNotes" placeholder="Wheelchair, bassinet, etc." />
+                </div>
+              </div>
+            </div>
+
+            <!-- Optional Enhancements -->
+            <div class="form-card glass-panel">
+              <div class="form-card-header">
+                <div class="form-card-icon gold">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3>Optional Travel Upgrades</h3>
+                  <p>Tailor your journey with curated protection and comfort add-ons.</p>
+                </div>
+              </div>
+
+              <div class="addons-grid" id="addonsGrid"></div>
+            </div>
+
+            <!-- Terms & Submit -->
+            <div class="form-card glass-panel submit-card">
+              <label class="checkbox-label" for="termsCheck">
+                <input type="checkbox" id="termsCheck" required />
+                <span class="custom-checkbox"></span>
+                <span>I confirm all passenger details match official travel documents and agree to AÉRO's fare conditions and privacy policy.</span>
+              </label>
+              <span class="error-msg" id="termsError"></span>
+
+              <button type="submit" class="btn-primary btn-lg confirm-booking-btn" id="confirmBookingBtn">
+                <span>Confirm Booking &amp; Issue Boarding Pass</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </form>
+
+          <!-- Right: Sticky Fare Summary -->
+          <aside class="checkout-sidebar">
+            <div class="summary-card glass-panel sticky-card" id="fareSummaryCard">
+              <!-- Populated dynamically -->
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: BOARDING PASS / CONFIRMATION ==================== -->
+    <section class="view-section" id="view-confirmation" aria-label="Booking confirmation">
+      <div class="container confirmation-container">
+        <div class="confirm-header">
+          <div class="success-badge">
+            <svg viewBox="0 0 52 52" class="checkmark-svg">
+              <circle class="checkmark-circle" cx="26" cy="26" r="24" fill="none"/>
+              <path class="checkmark-check" fill="none" d="M14 27l7.5 7.5L38 18"/>
+            </svg>
+          </div>
+          <h2 class="confirm-title">Your journey is <span class="serif-italic">confirmed</span></h2>
+          <p class="confirm-sub" id="confirmEmailNote">
+            A copy of your itinerary and boarding pass has been prepared for your email.
+          </p>
+          <div class="pnr-pill">
+            <span class="pnr-label">BOOKING REF</span>
+            <span class="pnr-value" id="pnrValue">AERO-7X9K2</span>
+            <button type="button" class="copy-pnr-btn" id="copyPnrBtn" title="Copy booking reference">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+          <div class="db-sync-pill" id="dbSyncPill">
+            <span class="db-dot"></span>
+            <span id="dbSyncText">Saving booking to Firestore…</span>
+          </div>
+        </div>
+
+        <!-- Luxury Digital Boarding Pass(es) -->
+        <div class="boarding-passes-wrap" id="boardingPassesWrap"></div>
+
+        <!-- Action Buttons -->
+        <div class="confirm-actions">
+          <button type="button" class="btn-primary" id="printPassBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            Print / Save Boarding Pass
+          </button>
+          <button type="button" class="btn-ghost" id="bookAnotherBtn">
+            Book Another Flight
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Confirming Reservation Overlay -->
+  <div class="processing-overlay hidden" id="processingOverlay" aria-live="polite">
+    <div class="processing-card glass-panel">
+      <div class="processing-plane-track">
+        <div class="processing-line"></div>
+        <div class="processing-plane-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+          </svg>
+        </div>
+      </div>
+      <h3>Issuing your digital boarding pass</h3>
+      <p>Reserving seats and verifying passenger details…</p>
+    </div>
+  </div>
+
+  <!-- My Bookings Modal (Firestore) -->
+  <div class="modal-overlay hidden" id="bookingsModal" role="dialog" aria-modal="true" aria-labelledby="bookingsModalTitle">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="bookingsModalTitle">My Bookings</h3>
+          <p class="modal-sub">Live bookings synced with Cloud Firestore</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeBookingsBtn" aria-label="Close modal">✕</button>
+      </div>
+
+      <div class="modal-search-row">
+        <input type="text" id="pnrSearchInput" placeholder="Search by PNR (e.g. AERO-7X9K2)" />
+        <button type="button" class="btn-primary modal-search-btn" id="pnrSearchBtn">Find</button>
+        <button type="button" class="btn-ghost" id="pnrResetBtn">Recent</button>
+      </div>
+
+      <div class="bookings-list" id="bookingsModalList"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>© 2026 AÉRO Airways. Modern flight booking demo crafted with precision.</p>
+      <p class="footer-note">Promo codes to try: <span class="mono">AERO10</span> (10% off) · <span class="mono">LUXE50</span> ($50 off)</p>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script type="module" src="firebase-service.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
